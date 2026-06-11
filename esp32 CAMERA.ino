@@ -87,7 +87,7 @@ body{font-family:system-ui,sans-serif;background:var(--bg);color:#e0e0e0;padding
   <div class="card full">
     <h3>Camera</h3>
     <div class="cam-wrap">
-      <img id="cv" src="/photo" loading="lazy">
+      <img id="cv" src="/photo">
       <div class="cam-overlay">
         <span id="detCount">0 detecciones</span>
         <span id="fps">1 fps</span>
@@ -142,6 +142,7 @@ camEl.onerror=function(){
   if(camRetries<5) setTimeout(refreshCam,500);
 };
 camEl.onload=function(){camRetries=0};
+refreshCam();
 setInterval(refreshCam,2000);
 
 async function toggleFlash(){
