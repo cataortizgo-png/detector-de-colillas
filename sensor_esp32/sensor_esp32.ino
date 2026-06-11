@@ -32,6 +32,8 @@ float temperature = 0, humidity = 0;
 float distance = 0;
 bool smokeDetected = false;
 bool doorOpen = false;
+unsigned long doorOpenTime = 0;
+const unsigned long DOOR_AUTO_CLOSE_MS = 8000;
 
 void connectWiFi() {
   for (int i = 0; i < wifi_count; i++) {
@@ -79,17 +81,18 @@ void updateLEDRing() {
 }
 
 void openDoor() {
-  for (int a = servoAngle; a <= 90; a += 2) {
-    servo.write(a); delay(3);
-  }
-  servoAngle = 90; doorOpen = true;
+  servo.attach(SERVO_PIN, 500, 2400);
+  servoAngle = 90;
+  doorOpen = true;
+  doorOpenTime = millis();
+  servo.write(servoAngle);
 }
 
 void closeDoor() {
-  for (int a = servoAngle; a >= 0; a -= 2) {
-    servo.write(a); delay(3);
-  }
-  servoAngle = 0; doorOpen = false;
+  servo.attach(SERVO_PIN, 500, 2400);
+  servoAngle = 0;
+  doorOpen = false;
+  servo.write(servoAngle);
 }
 
 void handleRoot() {
@@ -225,6 +228,13 @@ void setup() {
   server.on("/servo/open", handleServoOpen);
   server.on("/servo/close", handleServoClose);
   server.on("/servo", handleServoSet);
+  server.on("/servotest", []() {
+    openDoor();
+    delay(1000);
+    closeDoor();
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(200, "text/plain", "servo test done");
+  });
   server.begin();
   Serial.println("Server started!");
 }
@@ -233,6 +243,9 @@ void loop() {
   if (WiFi.status() != WL_CONNECTED) {
     WiFi.disconnect();
     connectWiFi();
+  }
+  if (doorOpen && millis() - doorOpenTime > DOOR_AUTO_CLOSE_MS) {
+    closeDoor();
   }
   static unsigned long lastRead = 0;
   if (millis() - lastRead > 2000) {

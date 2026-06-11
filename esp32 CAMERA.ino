@@ -293,6 +293,11 @@ bool runDetection() {
         detect_status = String(n) + " detecciones";
         if (found && !prevButtDetected && millis() - lastDetectedTime > DETECTION_COOLDOWN) {
           detect_status += " - ABRIENDO!";
+          WiFiClient srvClient;
+          if (srvClient.connect("172.20.10.8", 80, 1000)) {
+            srvClient.print("GET /servo/open HTTP/1.1\r\nHost: 172.20.10.8\r\nConnection: close\r\n\r\n");
+            srvClient.stop();
+          }
           doorTrigger = true;
           lastDetectedTime = millis();
 #if defined(LED_GPIO_NUM)
