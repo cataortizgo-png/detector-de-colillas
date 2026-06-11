@@ -120,11 +120,12 @@ body{font-family:system-ui,sans-serif;background:var(--bg);color:#e0e0e0;padding
     </div>
   </div>
 
-  <div class="card full">
-    <h3>Detecciones</h3>
-    <div id="detStatus" style="font-size:14px;margin-bottom:6px">---</div>
-    <div id="detLog" class="det-log"></div>
-  </div>
+    <div class="card full">
+      <h3>Detecciones</h3>
+      <div id="detStatus" style="font-size:14px;margin-bottom:6px">---</div>
+      <div id="detLog" class="det-log"></div>
+    </div>
+    <img id="srvTrig" style="display:none">
 </div>
 
 <script>
@@ -195,7 +196,7 @@ async function pollServoTrigger(){
   try{
     var r=await fetch('/servotrigger');
     var t=await r.text();
-    if(t=='1') new Image().src='http://172.20.10.8/servo/open';
+    if(t=='1') document.getElementById('srvTrig').src='http://172.20.10.8/servo/open';
   }catch(e){}
 }
 

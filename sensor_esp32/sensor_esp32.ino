@@ -83,8 +83,6 @@ void openDoor() {
     servo.write(a); delay(3);
   }
   servoAngle = 90; doorOpen = true;
-  delay(2000);
-  closeDoor();
 }
 
 void closeDoor() {
