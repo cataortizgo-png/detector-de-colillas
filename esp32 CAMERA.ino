@@ -38,62 +38,179 @@ const char index_html[] PROGMEM = R"rawliteral(
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cenicero</title>
+<title>Cenicero Dashboard</title>
 <style>
+:root{--bg:#0f0f1a;--card:#1a1a2e;--accent:#e94560;--accent2:#0f3460;--green:#2ecc71;--yellow:#f1c40f;--radius:12px}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:system-ui;background:#1a1a2e;color:#eee;padding:14px;text-align:center}
-.card{background:#16213e;border-radius:12px;padding:14px;margin:12px auto;max-width:600px}
-img{width:100%;max-width:600px;border-radius:8px;display:block;margin:10px auto}
-.btn{padding:10px 20px;border:none;border-radius:8px;background:#e94560;color:#fff;font-size:16px;cursor:pointer;margin:4px}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:#e0e0e0;padding:16px;min-height:100vh}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:900px;margin:0 auto}
+.full{grid-column:1/-1}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;border:1px solid rgba(255,255,255,.05)}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px}
+.cam-wrap{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.cam-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.cam-overlay{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}
+.cam-overlay span{background:rgba(0,0,0,.7);padding:3px 8px;border-radius:6px;font-size:12px;backdrop-filter:blur(4px)}
+.sensor-row{display:flex;gap:8px;flex-wrap:wrap}
+.sensor-item{flex:1;min-width:80px;background:rgba(255,255,255,.04);border-radius:8px;padding:10px;text-align:center}
+.sensor-item .val{font-size:22px;font-weight:700;margin:2px 0}
+.sensor-item .label{font-size:11px;color:#888}
+.door-indicator{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:8px;font-weight:700;font-size:18px}
+.door-closed{background:rgba(231,76,60,.2);color:#e74c3c}
+.door-open{background:rgba(46,204,113,.2);color:var(--green)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot-green{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot-red{background:#e74c3c;box-shadow:0 0 8px #e74c3c}
+.dot-yellow{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.btn{padding:8px 16px;border:none;border-radius:8px;background:var(--accent2);color:#fff;font-size:14px;cursor:pointer;margin:2px;transition:filter .2s}
+.btn:hover{filter:brightness(1.2)}
+.btn-accent{background:var(--accent)}
+.btn-group{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.det-log{max-height:120px;overflow-y:auto;font-size:12px;text-align:left}
+.det-log::-webkit-scrollbar{width:4px}
+.det-log::-webkit-scrollbar-thumb{background:var(--accent2);border-radius:2px}
+.det-log div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.det-log .time{color:#888;margin-right:6px}
+.status-bar{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="card">
-<h2 style="color:#e94560">Cenicero Inteligente</h2>
-<p>IP: <span id="ip"></span></p>
+<div class="grid">
+  <div class="card full">
+    <div class="status-bar">
+      <span><strong style="color:var(--accent)">Cenicero</strong> <span id="ip"></span></span>
+      <span id="wifiStatus"><span class="dot dot-yellow"></span> conectando...</span>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h3>Camera</h3>
+    <div class="cam-wrap">
+      <img id="cv" src="/photo" loading="lazy">
+      <div class="cam-overlay">
+        <span id="detCount">0 detecciones</span>
+        <span id="fps">1 fps</span>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn" onclick="fetch('/detect')">Detectar ahora</button>
+      <button class="btn" id="flashBtn" onclick="toggleFlash()">Flash</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Sensor</h3>
+    <div class="sensor-row">
+      <div class="sensor-item"><div class="label">Temperatura</div><div class="val" id="t">--</div><div class="label">°C</div></div>
+      <div class="sensor-item"><div class="label">Humedad</div><div class="val" id="h">--</div><div class="label">%</div></div>
+      <div class="sensor-item"><div class="label">Distancia</div><div class="val" id="d">--</div><div class="label">cm</div></div>
+      <div class="sensor-item"><div class="label">Humo</div><div class="val" id="s">--</div><div class="label"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Puerta</h3>
+    <div style="text-align:center;padding:8px 0">
+      <div id="doorIndicator" class="door-indicator door-closed"><span class="dot dot-red"></span> Cerrada</div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-accent" onclick="fetch('http://172.20.10.8/servo/open')">Abrir</button>
+      <button class="btn" onclick="fetch('http://172.20.10.8/servo/close')">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h3>Detecciones</h3>
+    <div id="detStatus" style="font-size:14px;margin-bottom:6px">---</div>
+    <div id="detLog" class="det-log"></div>
+  </div>
 </div>
-<div class="card">
-<img id="cv" src="/photo">
-<div><button class="btn" onclick="fetch('/photo')">Foto</button><button class="btn" onclick="fetch('/detect')">Detectar</button><button class="btn" onclick="fetch('/flash')">Flash</button></div>
-</div>
-<div class="card" id="sensores">
-<p>Temperatura: <span id="t">--</span> C</p>
-<p>Humedad: <span id="h">--</span> %</p>
-<p>Distancia: <span id="d">--</span> cm</p>
-<p>Humo: <span id="s">--</span></p>
-<p>Puerta: <span id="dl">--</span></p>
-<p>Estado: <span id="ds">---</span></p>
-</div>
+
 <script>
+var flashOn=false;
 document.getElementById('ip').textContent=location.hostname;
-function rp(){document.getElementById('cv').src='/photo?t='+Date.now()}
-setInterval(rp,2000);
-async function us(){
+var camEl=document.getElementById('cv');
+var camRetries=0;
+
+function refreshCam(){
+  var t=Date.now();
+  camEl.src='/photo?t='+t;
+}
+camEl.onerror=function(){
+  camRetries++;
+  if(camRetries<5) setTimeout(refreshCam,500);
+};
+camEl.onload=function(){camRetries=0};
+setInterval(refreshCam,2000);
+
+async function toggleFlash(){
+  try{
+    var r=await fetch('/flash');
+    var t=await r.text();
+    flashOn=t.includes('On');
+    document.getElementById('flashBtn').style.background=flashOn?'var(--accent)':'var(--accent2)';
+  }catch(e){}
+}
+
+async function updateSensors(){
   try{
     var r=await fetch('http://172.20.10.8/data');
     var d=await r.json();
     document.getElementById('t').textContent=d.temperature.toFixed(1);
     document.getElementById('h').textContent=d.humidity.toFixed(1);
     document.getElementById('d').textContent=d.distance.toFixed(1);
-    document.getElementById('s').textContent=d.smokeDetected?'SI':'NO';
-    document.getElementById('dl').textContent=d.doorOpen?'Abierta':'Cerrada';
+    var smokeEl=document.getElementById('s');
+    var smoke=d.smokeDetected;
+    smokeEl.textContent=smoke?'SI':'NO';
+    smokeEl.style.color=smoke?'var(--accent)':'var(--green)';
+    var di=document.getElementById('doorIndicator');
+    if(d.doorOpen){
+      di.className='door-indicator door-open';
+      di.innerHTML='<span class="dot dot-green"></span> Abierta';
+    }else{
+      di.className='door-indicator door-closed';
+      di.innerHTML='<span class="dot dot-red"></span> Cerrada';
+    }
   }catch(e){}
 }
-async function ds(){
+
+var detLog=[];
+async function updateDetStatus(){
   try{
     var r=await fetch('/detstatus');
     var t=await r.text();
-    document.getElementById('ds').textContent=t;
+    document.getElementById('detStatus').textContent=t;
+    if(t.includes('detecciones')||t.includes('ABRIENDO')){
+      detLog.unshift({time:new Date().toLocaleTimeString(),msg:t});
+      if(detLog.length>20) detLog.pop();
+      var logEl=document.getElementById('detLog');
+      logEl.innerHTML=detLog.map(function(e){return '<div><span class=time>'+e.time+'</span>'+e.msg+'</div>'}).join('');
+    }
   }catch(e){}
 }
-async function ct(){
+
+async function pollServoTrigger(){
   try{
     var r=await fetch('/servotrigger');
     var t=await r.text();
     if(t=='1') new Image().src='http://172.20.10.8/servo/open';
   }catch(e){}
 }
-setInterval(us,2000);us();setInterval(ds,2000);ds();setInterval(ct,2000);ct();
+
+async function updateWifi(){
+  try{
+    var r=await fetch('/',{method:'HEAD'});
+    if(r.ok){
+      document.getElementById('wifiStatus').innerHTML='<span class="dot dot-green"></span> '+location.hostname;
+    }
+  }catch(e){}
+}
+
+setInterval(updateSensors,2000);updateSensors();
+setInterval(updateDetStatus,2000);updateDetStatus();
+setInterval(pollServoTrigger,2000);pollServoTrigger();
+setInterval(updateWifi,10000);updateWifi();
 </script>
 </body>
 </html>
