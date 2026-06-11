@@ -33,7 +33,7 @@ float distance = 0;
 bool smokeDetected = false;
 bool doorOpen = false;
 unsigned long doorOpenTime = 0;
-const unsigned long DOOR_AUTO_CLOSE_MS = 8000;
+const unsigned long DOOR_AUTO_CLOSE_MS = 2000;
 
 void connectWiFi() {
   for (int i = 0; i < wifi_count; i++) {
