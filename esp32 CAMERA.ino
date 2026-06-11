@@ -198,19 +198,10 @@ async function pollServoTrigger(){
   }catch(e){}
 }
 
-async function updateWifi(){
-  try{
-    var r=await fetch('/',{method:'HEAD'});
-    if(r.ok){
-      document.getElementById('wifiStatus').innerHTML='<span class="dot dot-green"></span> '+location.hostname;
-    }
-  }catch(e){}
-}
-
 setInterval(updateSensors,2000);updateSensors();
 setInterval(updateDetStatus,2000);updateDetStatus();
 setInterval(pollServoTrigger,2000);pollServoTrigger();
-setInterval(updateWifi,10000);updateWifi();
+document.getElementById('wifiStatus').innerHTML='<span class="dot dot-green"></span> '+location.hostname;
 </script>
 </body>
 </html>
