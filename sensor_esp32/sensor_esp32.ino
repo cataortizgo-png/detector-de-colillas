@@ -225,8 +225,8 @@ void setup() {
 
   server.on("/", handleRoot);
   server.on("/data", handleData);
-  server.on("/servo/open", handleServoOpen);
-  server.on("/servo/close", handleServoClose);
+  server.on("/servo/open", HTTP_ANY, handleServoOpen);
+  server.on("/servo/close", HTTP_ANY, handleServoClose);
   server.on("/servo", handleServoSet);
   server.on("/servotest", []() {
     openDoor();
